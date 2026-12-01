@@ -41,3 +41,18 @@ test('B-roll por IA: sem pasta de imagens, gera fotos nos trechos escolhidos e r
     assert.equal(usaBrollIA(kit, ''), false);
   } finally { config.openaiKey = chaveAntes; if (prev === undefined) delete process.env.OPENAI_API_KEY; }
 });
+
+test('hesitação: "é" esticado e solto entre pausas sai; "é" verbo no meio da frase fica', async () => {
+  const { hesitacoes, calcularCortes } = await import('../lib/cortes.js');
+  const ws = [
+    { p: 'O', i: 0, f: 0.2 }, { p: 'implante', i: 0.25, f: 0.8 },
+    { p: 'é', i: 1.2, f: 1.7 },                     // hesitação: 0,5 s, pausa antes e depois
+    { p: 'o', i: 2.0, f: 2.1 }, { p: 'protocolo', i: 2.15, f: 2.8 },
+    { p: 'é', i: 2.85, f: 2.95 },                   // verbo: curto e colado
+    { p: 'fixo', i: 3.0, f: 3.4 },
+  ];
+  assert.deepEqual([...hesitacoes(ws)], [2]);
+  const c = calcularCortes(ws, { duracao: 4 });
+  assert.ok(!c.palavras.some((w) => w.p === 'é' && w.f - w.i > 0.4));
+  assert.equal(c.palavras.filter((w) => w.p === 'é').length, 1);
+});

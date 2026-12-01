@@ -131,6 +131,8 @@ export function criarEtapas({ db, drive, workDir, planejar = planejarBase, lote 
     // cartão de B-roll nunca nos 3 primeiros segundos (é do gancho): empurra o início ou descarta se ficar curto
     const brollPlano = (roteiro.broll || []).map((b) => (b.inicio < 3 ? { ...b, inicio: 3 } : b)).filter((b) => b.fim - b.inicio >= 1.2);
     const broll = acabamento ? await acabamento.arquivosBroll(kit, brollPlano, { previa: false }).catch((err) => { log(`job ${job.id}: B-roll não carregou (${err.message})`); return []; }) : [];
+    // imagem gerada por IA entra em tela cheia: no cartão ela parece colada (pedido da Link 3, 01/12)
+    if (broll.some((b) => b.ia)) cfg = { ...cfg, el: { ...cfg.el, cartoes: false } };
     const logoMarca = cfg.logo && fs.existsSync(path.join(MARCAS_DIR, cfg.logo)) ? path.join(MARCAS_DIR, cfg.logo) : logo;
     // ritmo dinâmico: cartão de B-roll entra mais rápido e de mais longe
     const cartao = op.ritmo ? { ...CARTAO, entra: 0.26, sobe: 120, sai: 0.18 } : CARTAO;

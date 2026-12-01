@@ -285,8 +285,8 @@ export function fontes() {
 /**
  * @param {object} p  { lamina, k, n, tipo, marca, fotos: {indice: {arquivo, foco}}, recorte: {arquivo, toca} | null }
  */
-export function montarHtmlLamina({ lamina: l, k, n, tipo = 'carrossel', marca, fotos = {}, recorte = null, imagens = {} }) {
-  if (marca.estilo === 'editorial') return montarEditorial({ lamina: l, k, n, tipo, marca, fotos, recorte, imagens });
+export function montarHtmlLamina({ lamina: l, k, n, tipo = 'carrossel', marca, fotos = {}, recorte = null, imagens = {}, semente = 0 }) {
+  if (marca.estilo === 'editorial') return montarEditorial({ lamina: l, k, n, tipo, marca, fotos, recorte, imagens, semente });
   const c = marca.cores;
   const claro = ['texto', 'lista', 'numero'].includes(l.layout) && k % 2 === 0 && tipo !== 'post';
   const tx = claro ? c.escuro : c.texto;

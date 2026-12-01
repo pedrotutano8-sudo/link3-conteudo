@@ -3,6 +3,7 @@
 // O plano tem o formato que a IA devolve ({laminas, focos, copy, cta}); "tipo" opcional ("post").
 import fs from 'node:fs';
 import path from 'node:path';
+import { sementeDe } from '../lib/laminas-editorial.js';
 import { limparPeca, marcaDoKit, montarHtmlLamina, renderizarLaminas, folhaDeLaminas, tratarFoto, recortarFoto, medirFoto } from '../lib/carrossel.js';
 import { MARCAS_DIR } from '../lib/design.js';
 
@@ -27,7 +28,7 @@ const t0 = Date.now();
 const htmls = [];
 for (const [k, l] of plano.laminas.entries()) {
   const recorte = l.recorte ? await recortarFoto(fotos[l.foto].arquivo, path.join(dir, `recorte-${k}.png`)) : null;
-  htmls.push(montarHtmlLamina({ lamina: l, k, n: plano.laminas.length, tipo, marca, fotos, recorte, imagens }));
+  htmls.push(montarHtmlLamina({ lamina: l, k, n: plano.laminas.length, tipo, marca, fotos, recorte, imagens, semente: bruto.semente ?? sementeDe(plano.laminas) }));
 }
 const jpgs = await renderizarLaminas(htmls, dir, { log: console.log });
 await folhaDeLaminas(jpgs, path.join(dir, 'folha.jpg'));

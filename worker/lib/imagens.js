@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
-import { laminaEscura } from './laminas-editorial.js';
+import { composicao, formatoFoto, sementeDe } from './laminas-editorial.js';
 
 export const ESTILO_FOTO = 'Fotografia realista de banco de imagens premium, estilo editorial: pessoas brasileiras comuns com expressões e mãos naturais, '
   + 'luz natural suave, tons neutros acinzentados com toques de verde-petróleo, profundidade de campo rasa, composição limpa com espaço livre na parte de cima. '
@@ -24,7 +24,7 @@ export function promptImagem(img) {
  * Gera as imagens pedidas no plano. Devolve { [indiceDaLamina]: {arquivo, tipo} } e o custo.
  * @param {Array} laminas  lâminas do plano (cada uma pode ter imagem: {tipo, descricao})
  */
-export async function gerarImagens(laminas, dir, { fetchImpl = fetch, log = () => {}, chave = config.openaiKey, anteriores = {}, tipo = 'carrossel' } = {}) {
+export async function gerarImagens(laminas, dir, { fetchImpl = fetch, log = () => {}, chave = config.openaiKey, anteriores = {}, tipo = 'carrossel', semente = sementeDe(laminas) } = {}) {
   const saida = {};
   let usd = 0;
   if (!chave) { if (laminas.some((l) => l.imagem)) log('imagens: sem OPENAI_API_KEY, lâminas sem imagem'); return { imagens: saida, usd }; }
@@ -35,7 +35,7 @@ export async function gerarImagens(laminas, dir, { fetchImpl = fetch, log = () =
   const tarefas = laminas.map(async (l, k) => {
     if (!l.imagem?.descricao) return;
     // cena em lâmina clara vira faixa larga embaixo do texto: horizontal, para não cortar as pessoas; o resto, vertical
-    const tamanho = tipo !== 'reel' && l.imagem.tipo !== 'objeto' && !laminaEscura(l, k, laminas.length, tipo, true) ? '1536x1024' : '1024x1536';
+    const tamanho = tipo === 'reel' || l.imagem.tipo === 'objeto' ? '1024x1536' : formatoFoto(composicao(l, k, laminas.length, tipo, semente, true).foto);
     const prompt = `${promptImagem(l.imagem)}${tamanho === '1536x1024' ? ' Enquadramento horizontal, pessoas inteiras no quadro com a cabeça no terço de cima.' : ''}|${tamanho}`;
     // ajuste: a mesma descrição reaproveita a imagem já gerada
     const ant = anteriores[k];

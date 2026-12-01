@@ -83,7 +83,15 @@ test('editorial com imagem: cena vira foto de fundo na lâmina escura e objeto f
   assert.equal(marca.imagens, 'gerar');
   const arq = new URL('../../marcas/vidal/logo-branco.png', import.meta.url).pathname;
   const escura = montarHtmlLamina({ lamina: { layout: 'texto', titulo: 'T', texto: 'x', itens: [] }, k: 1, n: 5, marca, imagens: { 1: { arquivo: arq, tipo: 'cena' } } });
-  assert.ok(escura.includes('class="cheia"'));
+  assert.ok(escura.includes('class="cheia"') || escura.includes('class="foto"'));
   const cta = montarHtmlLamina({ lamina: { layout: 'cta', titulo: 'T', texto: 'x', itens: [] }, k: 4, n: 5, marca, imagens: { 4: { arquivo: arq, tipo: 'objeto' } } });
   assert.ok(cta.includes('class="objeto"') && cta.includes('right:440px'));
+});
+
+test('carrosséis diferentes ganham composições diferentes (capa e posição das fotos)', async () => {
+  const { composicao, sementeDe } = await import('../lib/laminas-editorial.js');
+  const capas = new Set(['A', 'Compra e venda', 'Descanso de fim de ano', 'Mitos e verdades', 'Licença por adoção'].map((t) => composicao({ layout: 'capa' }, 0, 6, 'carrossel', sementeDe([{ titulo: t }]), true).foto));
+  assert.ok(capas.size >= 2);
+  // post estático com foto: sempre bloco da marca (nunca apagado/claro)
+  assert.deepEqual(composicao({ layout: 'capa' }, 0, 1, 'post', 123, true), { escuro: true, foto: 'post' });
 });

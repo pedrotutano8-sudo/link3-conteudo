@@ -9,6 +9,25 @@ export function ehVicio(p) {
   return VICIO.test(String(p || '').toLowerCase().replace(/[^\p{L} ]/gu, '').trim());
 }
 
+// "é", "e", "a", "o", "ah", "hã" esticados e soltos entre pausas são hesitação ("é... o implante"), não palavra:
+// a transcrição literal escreve "é" igual ao verbo, então o que decide é o jeito: comprido (≥ 0,3 s) e isolado
+// por pausa dos dois lados (≥ 0,2 s), ou comprido no começo da fala. Pedido da Link 3 (01/12): sair sem comando.
+const CURTAS = new Set(['é', 'e', 'a', 'o', 'ah', 'hã', 'ã', 'eh', 'é,', 'tá']);
+export function hesitacoes(palavras) {
+  const fora = new Set();
+  const ws = (palavras || []).map((w, k) => ({ ...w, k })).filter((w) => Number.isFinite(w.i) && Number.isFinite(w.f)).sort((a, b) => a.i - b.i);
+  ws.forEach((w, j) => {
+    const p = String(w.p || '').toLowerCase().replace(/[^\p{L}]/gu, '');
+    if (!CURTAS.has(p)) return;
+    const dur = w.f - w.i;
+    const antes = j === 0 ? Infinity : w.i - ws[j - 1].f;
+    const depois = j === ws.length - 1 ? Infinity : ws[j + 1].i - w.f;
+    if (dur >= 0.3 && antes >= 0.2 && depois >= 0.2) fora.add(w.k);
+    else if (dur >= 0.45 && (antes >= 0.2 || depois >= 0.2)) fora.add(w.k);
+  });
+  return fora;
+}
+
 // repetição que o editor sempre corta, sem depender da IA:
 // · palavra/expressão repetida colada ("pela pela", "a gente a gente", "que eu que eu") → sai a 1ª
 // · palavra interrompida ("tra-", "conec—") → sai
@@ -92,7 +111,9 @@ function alinharNoAudio(trechos, silencios, { raio = 0.3, depois = 0.15, antes =
 }
 
 export function calcularCortes(palavras, { duracao, pausa = 0.35, respiro = 0.1, tirarVicios = true, silencios = [], silencioMin = 0.3, cortesForcados = [] } = {}) {
+  const hes = tirarVicios ? hesitacoes(palavras) : new Set();
   const fala = (palavras || [])
+    .filter((w, k) => !hes.has(k))
     .filter((w) => Number.isFinite(w.i) && Number.isFinite(w.f) && w.f >= w.i)
     .filter((w) => !(tirarVicios && ehVicio(w.p)))
     .sort((a, b) => a.i - b.i);

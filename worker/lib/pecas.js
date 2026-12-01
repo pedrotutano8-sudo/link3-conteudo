@@ -11,6 +11,7 @@ import { textoArquivo } from './documento.js';
 import { rodar } from './midia.js';
 import { config } from './config.js';
 import { gerarImagens } from './imagens.js';
+import { sementeDe } from './laminas-editorial.js';
 
 const EXT_FOTO = /\.(heic|heif|jpe?g|png|webp)$/i;
 const ehFoto = (f) => EXT_FOTO.test(f.name || '') || /^image\//.test(f.mimeType || '');
@@ -89,7 +90,7 @@ export function criarPecas({ db, drive, workDir, claudeJson, log = console.log, 
     for (const [k, l] of roteiro.laminas.entries()) {
       let recorte = null;
       if (l.recorte && fotos[l.foto]) recorte = await recortarFoto(fotos[l.foto].arquivo, path.join(pasta(job), `recorte-${l.foto}.png`)).catch((err) => { log(`job ${job.id}: recorte falhou (${err.message})`); return null; });
-      htmls.push(montarHtmlLamina({ lamina: l, k, n: roteiro.laminas.length, tipo: job.tipo, marca, fotos, recorte, imagens }));
+      htmls.push(montarHtmlLamina({ lamina: l, k, n: roteiro.laminas.length, tipo: job.tipo, marca, fotos, recorte, imagens, semente: sementeDe(roteiro.laminas) }));
     }
     return renderizarLaminas(htmls, dir, { log: (m) => log(`job ${job.id}: ${m}`) });
   }
