@@ -241,7 +241,7 @@ strong{font-weight:700;color:${escuro ? '#FFFFFF' : c.tinta}}
 p{margin:0 0 34px;font-weight:500;font-size:44px;line-height:1.42;color:${corpoCor};text-wrap:pretty}
 p:last-child{margin-bottom:0}
 .txt.solo{margin-top:0}
-.txt.solo p{font-size:54px;line-height:1.36;font-weight:500;margin-bottom:56px}
+.txt.solo p{font-size:66px;line-height:1.3;font-weight:500;margin-bottom:64px}
 p.mv .tag{display:table;margin:0 0 18px;padding:.12em .5em;font-size:.62em;font-weight:800;letter-spacing:.14em;line-height:1.2}
 p.mv .tag.mito{border:3px solid ${escuro ? 'rgba(255,255,255,.85)' : c.tinta};color:${escuro ? '#fff' : c.tinta}}
 p.mv .tag.verdade{background:${caixa};color:${caixaTx};border:3px solid ${caixa}}
