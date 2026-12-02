@@ -39,7 +39,7 @@ export async function gerarImagens(laminas, dir, { fetchImpl = fetch, log = () =
     const prompt = `${promptImagem(l.imagem)}${tamanho === '1536x1024' ? ' Enquadramento horizontal, pessoas inteiras no quadro com a cabeça no terço de cima.' : ''}|${tamanho}`;
     // ajuste: a mesma descrição reaproveita a imagem já gerada
     const ant = anteriores[k];
-    if (ant && (ant.prompt === prompt || `${ant.prompt}|1024x1536` === prompt) && fs.existsSync(ant.arquivo)) { saida[k] = ant; return; }
+    if (ant && (ant.forcar || ant.prompt === prompt || `${ant.prompt}|1024x1536` === prompt) && fs.existsSync(ant.arquivo)) { saida[k] = ant; return; }
     try {
       let b64 = null;
       let erro = '';

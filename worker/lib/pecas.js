@@ -114,7 +114,18 @@ export function criarPecas({ db, drive, workDir, claudeJson, log = console.log, 
       const anteriores = anterior ? await imagensLocais(job, anterior) : {};
       const porPrompt = Object.values(anteriores);
       const reaproveitar = {};
-      r.plano.laminas.forEach((l, k) => { if (!l.imagem) return; const p = porPrompt.find((a) => a.prompt && a.prompt.startsWith(l.imagem.descricao)); if (p) reaproveitar[k] = p; });
+      // ajuste que não fala de imagem: cada lâmina fica com a foto que já tinha (a IA costuma reescrever a descrição
+      // e isso gerava tudo de novo; #35 da Vidal custou US$ 4 em dois ajustes só de texto)
+      const mexeImagem = /foto|imagem|figura|pessoa|fundo|ilustra/i.test(ajuste || '');
+      if (anterior && !mexeImagem) {
+        r.plano.laminas.forEach((l, k) => {
+          const ant = anteriores[k];
+          if (!ant || !anterior.laminas?.[k]?.imagem) return;
+          l.imagem = anterior.laminas[k].imagem;
+          reaproveitar[k] = { ...ant, forcar: true };
+        });
+      }
+      r.plano.laminas.forEach((l, k) => { if (!l.imagem || reaproveitar[k]) return; const p = porPrompt.find((a) => a.prompt && a.prompt.startsWith(l.imagem.descricao)); if (p) reaproveitar[k] = p; });
       const g = await gerar(r.plano.laminas, path.join(pasta(job), 'imagens'), { log: (m) => log(`job ${job.id}: ${m}`), anteriores: reaproveitar, tipo: job.tipo });
       usdImagens = g.usd;
       for (const [k, im] of Object.entries(g.imagens)) {
