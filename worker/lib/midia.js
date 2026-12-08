@@ -67,7 +67,9 @@ export async function montarComLogo(entrada, saida, { logo, previa = false, larg
   return saida;
 }
 
-export const VOZ = 'highpass=f=80,afftdn=nf=-30,equalizer=f=3000:t=q:w=1.2:g=2,acompressor=threshold=-20dB:ratio=2.5:attack=15:release=150:makeup=2,dynaudnorm=f=250:g=15:m=6:p=0.9,loudnorm=I=-14.5:TP=-1.5:LRA=7,aformat=sample_rates=48000:channel_layouts=stereo';
+// Voz: o expansor (agate) baixa ~18 dB a cauda de eco da sala entre as palavras (pedido da Link 3, 08/12: "eco" no vídeo).
+// dynaudnorm mais contido (g=7, m=3) para não levantar de volta o eco nas pausas; -3 dB em 320 Hz tira o som de "caixa".
+export const VOZ = 'highpass=f=90,afftdn=nf=-30:nr=14,agate=threshold=0.04:ratio=3:range=0.12:attack=2:release=110:knee=4:detection=rms,equalizer=f=320:t=q:w=1.1:g=-3,equalizer=f=3000:t=q:w=1.2:g=2,acompressor=threshold=-20dB:ratio=2.5:attack=15:release=150:makeup=2,dynaudnorm=f=250:g=7:m=3:p=0.9,loudnorm=I=-14.5:TP=-1.5:LRA=7,aformat=sample_rates=48000:channel_layouts=stereo';
 
 // volume do arquivo final (EBU R128): loudness integrado (LUFS) e pico verdadeiro (dBTP)
 export async function medirVolume(arquivo) {
