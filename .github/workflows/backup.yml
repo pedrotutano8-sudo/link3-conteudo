@@ -32,7 +32,9 @@ jobs:
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
           mkdir -p out
-          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" -Fc --no-owner --no-privileges -n public -n auth -n storage -f banco.dump
+          # senha com @ : / # na URL quebra o pg_dump: separa pelo ÚLTIMO @ e codifica a senha
+          URL=$(python3 -c 'import os,urllib.parse as u;s=os.environ["DB_URL"].strip();e,r=s.split("://",1);ui,h=r.rsplit("@",1);us,pw=ui.split(":",1);print(f"{e}://{us}:{u.quote(pw,safe=str())}@{h}")')
+          /usr/lib/postgresql/17/bin/pg_dump "$URL" -Fc --no-owner --no-privileges -n public -n auth -n storage -f banco.dump
           gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" -c -o out/banco.dump.gpg banco.dump
           rm banco.dump; ls -la out
       - name: VPS (configuração, marcas, trilhas e n8n)
