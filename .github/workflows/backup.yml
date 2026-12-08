@@ -39,6 +39,7 @@ jobs:
           rm banco.dump; ls -la out
       - name: VPS (configuração, marcas, trilhas e n8n)
         if: env.VPS_HOST != '' && env.VPS_KEY != ''
+        continue-on-error: true   # se a VPS falhar, o backup do banco sobe mesmo assim
         run: |
           mkdir -p ~/.ssh out && printf '%s\n' "$VPS_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
           ssh -i ~/.ssh/id -o StrictHostKeyChecking=accept-new root@"$VPS_HOST" '
