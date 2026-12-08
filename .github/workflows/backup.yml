@@ -1,0 +1,53 @@
+# Backup diário do Link3 Sistema (03h de Brasília) e quando rodar à mão (Actions → Backup → Run workflow).
+# O repositório é público: tudo sai CRIPTOGRAFADO com a senha BACKUP_PASSPHRASE antes de virar artefato.
+# Secrets (Settings → Secrets and variables → Actions):
+#   BACKUP_PASSPHRASE  senha longa para criptografar (guardar fora do GitHub; sem ela o backup não abre)
+#   SUPABASE_DB_URL    Supabase da Link 3 → Connect → Session pooler (postgresql://postgres.xxx:SENHA@...:5432/postgres)
+#   VPS_HOST           2.25.176.31
+#   VPS_SSH_KEY        chave privada SSH com acesso root à VPS
+# Abrir um backup: baixar o artefato e rodar
+#   gpg --batch --passphrase "SENHA" -d banco.dump.gpg > banco.dump   (restaurar: pg_restore --no-owner -d "URL" banco.dump)
+#   gpg --batch --passphrase "SENHA" -d vps.tar.gz.gpg | tar xz
+name: Backup
+on:
+  schedule: [{ cron: '0 6 * * *' }]
+  workflow_dispatch: {}
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_KEY: ${{ secrets.VPS_SSH_KEY }}
+    steps:
+      - name: Conferir senha
+        run: test -n "$PASS" || { echo "::error::falta o secret BACKUP_PASSPHRASE"; exit 1; }
+      - name: Banco (Supabase)
+        if: env.DB_URL != ''
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          mkdir -p out
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" -Fc --no-owner --no-privileges -n public -n auth -n storage -f banco.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" -c -o out/banco.dump.gpg banco.dump
+          rm banco.dump; ls -la out
+      - name: VPS (configuração, marcas, trilhas e n8n)
+        if: env.VPS_HOST != '' && env.VPS_KEY != ''
+        run: |
+          mkdir -p ~/.ssh out && printf '%s\n' "$VPS_KEY" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          ssh -i ~/.ssh/id -o StrictHostKeyChecking=accept-new root@"$VPS_HOST" '
+            set -e; cd /opt/link3; V=$(docker volume ls -q | grep n8n_data | head -1)
+            [ -n "$V" ] && docker run --rm -v "$V":/d alpine tar cz -C /d . > /tmp/n8n_data.tar.gz || true
+            tar cz deploy/*.env deploy/Caddyfile marcas trilhas -C /tmp n8n_data.tar.gz 2>/dev/null; rm -f /tmp/n8n_data.tar.gz' > vps.tar.gz
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" -c -o out/vps.tar.gz.gpg vps.tar.gz
+          rm vps.tar.gz ~/.ssh/id; ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backup-${{ github.run_number }}
+          path: out/
+          retention-days: 30
+          if-no-files-found: error
